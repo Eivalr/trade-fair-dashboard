@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greek Trade Fairs Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-1: #f3f4f1;
+      --bg-2: #fef6eb;
+      --ink: #1a1a1a;
+      --muted: #5d636b;
+      --line: rgba(16, 23, 32, 0.12);
+      --card: rgba(255, 255, 255, 0.9);
+      --accent: #d74d1f;
+      --accent-2: #0d6e61;
+      --ok: #1f7a3f;
+      --warn: #9b5900;
+      --unknown: #6a7178;
+      --shadow: 0 10px 30px rgba(20, 20, 20, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 12%, rgba(215, 77, 31, 0.2), transparent 28%),
+        radial-gradient(circle at 88% 8%, rgba(13, 110, 97, 0.17), transparent 23%),
+        linear-gradient(145deg, var(--bg-1), var(--bg-2));
+    }
+
+    .shell {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 26px 18px 44px;
+    }
+
+    .header,
+    .filters,
+    .table-wrap,
+    .panel,
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .header {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.2rem, 2.2vw, 1.9rem);
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font: inherit;
+      font-weight: 600;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(0.98);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #fff;
+      border-color: var(--line);
+      color: #222933;
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .status {
+      font-size: 0.84rem;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--unknown);
+    }
+
+    .status-dot.live {
+      background: var(--ok);
+    }
+
+    .status-dot.cache {
+      background: var(--accent-2);
+    }
+
+    .status-dot.error {
+      background: #b3261e;
+    }
+
+    .grid-stats {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      padding: 14px;
+    }
+
+    .stat-label {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      margin: 4px 0 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .filters {
+      margin-top: 16px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 1fr 1fr;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.83rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      padding: 10px;
+      font: inherit;
+      color: var(--ink);
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .range-caption {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .table-wrap {
+      margin-top: 16px;
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1080px;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+      padding: 12px;
+      font-size: 0.9rem;
+    }
+
+    th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #2e333b;
+      font-weight: 700;
+      background: rgba(16, 23, 32, 0.04);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .title-cell a,
+    .link {
+      color: #103062;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .title-cell a:hover,
+    .link:hover {
+      text-decoration: underline;
+    }
+
+    .meta {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .chip {
+      font-size: 0.72rem;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 2px 8px;
+      background: #fff;
+      color: #3f454f;
+    }
+
+    .badge {
+      display: inline-block;
+      border-radius: 20px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .entry-free {
+      background: rgba(31, 122, 63, 0.15);
+      color: var(--ok);
+    }
+
+    .entry-paid {
+      background: rgba(155, 89, 0, 0.16);
+      color: var(--warn);
+    }
+
+    .entry-unknown {
+      background: rgba(106, 113, 120, 0.15);
+      color: var(--unknown);
+    }
+
+    .score {
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .score .num {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-left: 4px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    .small-btn {
+      font: inherit;
+      font-size: 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 6px 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .empty {
+      padding: 18px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .widgets {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .panel {
+      padding: 14px;
+    }
+
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .panel-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .suggestion-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 16, 24, 0.62);
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .suggestion-modal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(760px, 100%);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .modal-card h3 {
+      margin: 0;
+    }
+
+    .modal-card p {
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    .error-box {
+      margin-top: 12px;
+      border: 1px solid rgba(179, 38, 30, 0.28);
+      background: rgba(179, 38, 30, 0.08);
+      border-radius: 10px;
+      padding: 10px;
+      color: #7b1f1a;
+      font-size: 0.86rem;
+      display: none;
+    }
+
+    .error-box.show {
+      display: block;
+    }
+
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      background: rgba(245, 245, 245, 0.6);
+      backdrop-filter: blur(2px);
+    }
+
+    .loading-overlay.show {
+      display: flex;
+    }
+
+    .loading-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      font-size: 0.9rem;
+      color: #2d323a;
+    }
+
+    @media (max-width: 1020px) {
+      .grid-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .filters {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .widgets {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .shell {
+        padding: 14px 10px 28px;
+      }
+
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .grid-stats {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="header">
+      <div class="row">
+        <div>
+          <h1>Greek Trade Fairs Scanner</h1>
+          <p class="sub">Live dashboard for trade fairs, exhibitor links and logistics-focused prioritization.</p>
+        </div>
+        <div class="actions">
+          <button id="refreshBtn" class="btn btn-primary" type="button">Refresh now</button>
+          <a class="btn btn-secondary" href="/api/dashboard-data" target="_blank" rel="noopener noreferrer">View JSON API</a>
+        </div>
+      </div>
+      <div class="status">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">Waiting for first sync...</span>
+      </div>
+      <div id="errorBox" class="error-box"></div>
+    </section>
+
+    <section id="stats" class="grid-stats"></section>
+
+    <section class="filters">
+      <div class="field">
+        <label for="searchInput">Search title / sectors</label>
+        <input id="searchInput" type="text" placeholder="food, packaging, logistics..." />
+      </div>
+      <div class="field">
+        <label for="venueFilter">Venue</label>
+        <select id="venueFilter">
+          <option value="all">All venues</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="scoreFilter">Minimum logistics score</label>
+        <input id="scoreFilter" type="range" min="0" max="5" step="1" value="0" />
+        <div id="scoreCaption" class="range-caption">0★ and above</div>
+      </div>
+      <div class="field">
+        <label for="dateWindowFilter">Date window</label>
+        <select id="dateWindowFilter">
+          <option value="all">All dates</option>
+          <option value="30">Next 30 days</option>
+          <option value="60">Next 60 days</option>
+          <option value="90">Next 90 days</option>
+          <option value="180">Next 180 days</option>
+          <option value="365">Next 365 days</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Dates</th>
+              <th>Venue / City</th>
+              <th>Entry</th>
+              <th>Ticket</th>
+              <th>Exhibitors</th>
+              <th>Logistics</th>
+              <th>Approach</th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty" hidden>No events match your filters.</div>
+    </section>
+
+    <section class="widgets">
+      <article class="panel">
+        <h2>Greece Conferences & Summits</h2>
+        <div id="conferencesPanel"></div>
+      </article>
+      <article class="panel">
+        <h2>Benelux Logistics Watchlist</h2>
+        <div id="beneluxPanel"></div>
+      </article>
+    </section>
+  </main>
+
+  <div id="suggestionModal" class="suggestion-modal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="suggestionTitle">
+      <h3 id="suggestionTitle">Approach suggestion</h3>
+      <p id="suggestionText"></p>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="closeSuggestionBtn" class="btn btn-primary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loadingOverlay" class="loading-overlay" aria-hidden="true">
+    <div class="loading-card">Refreshing live data from sources...</div>
+  </div>
+
+  <script>
+    const state = {
+      events: [],
+      conferences: [],
+      benelux: [],
+      source: "",
+      updatedAt: null,
+      filters: {
+        search: "",
+        venue: "all",
+        minScore: 0,
+        dateWindow: "all"
+      }
+    };
+
+    const els = {
+      refreshBtn: document.getElementById("refreshBtn"),
+      statusDot: document.getElementById("statusDot"),
+      statusText: document.getElementById("statusText"),
+      errorBox: document.getElementById("errorBox"),
+      stats: document.getElementById("stats"),
+      searchInput: document.getElementById("searchInput"),
+      venueFilter: document.getElementById("venueFilter"),
+      scoreFilter: document.getElementById("scoreFilter"),
+      scoreCaption: document.getElementById("scoreCaption"),
+      dateWindowFilter: document.getElementById("dateWindowFilter"),
+      eventsBody: document.getElementById("eventsBody"),
+      emptyState: document.getElementById("emptyState"),
+      conferencesPanel: document.getElementById("conferencesPanel"),
+      beneluxPanel: document.getElementById("beneluxPanel"),
+      suggestionModal: document.getElementById("suggestionModal"),
+      suggestionTitle: document.getElementById("suggestionTitle"),
+      suggestionText: document.getElementById("suggestionText"),
+      closeSuggestionBtn: document.getElementById("closeSuggestionBtn"),
+      loadingOverlay: document.getElementById("loadingOverlay")
+    };
+
+    function parseDate(value) {
+      if (!value) return null;
+      const d = new Date(value);
+      return Number.isNaN(d.valueOf()) ? null : d;
+    }
+
+    function formatDate(value) {
+      const d = parseDate(value);
+      if (!d) return "Unknown";
+      return new Intl.DateTimeFormat("el-GR", {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      }).format(d);
+    }
+
+    function stars(score) {
+      const s = Math.max(0, Math.min(5, Number(score) || 0));
+      return "★".repeat(s) + "☆".repeat(5 - s);
+    }
+
+    function entryClass(value) {
+      if (value === "free with registration") return "entry-free";
+      if (value === "paid ticket") return "entry-paid";
+      return "entry-unknown";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function setLoading(isLoading) {
+      els.refreshBtn.disabled = isLoading;
+      els.loadingOverlay.classList.toggle("show", isLoading);
+      els.loadingOverlay.setAttribute("aria-hidden", String(!isLoading));
+    }
+
+    function setStatus(source, updatedAt, hasError) {
+      const dateText = updatedAt ? formatDate(updatedAt) : "unknown";
+
+      if (hasError) {
+        els.statusDot.className = "status-dot error";
+        els.statusText.textContent = `Sync failed • Last known update: ${dateText}`;
+        return;
+      }
+
+      if (source === "live") {
+        els.statusDot.className = "status-dot live";
+        els.statusText.textContent = `Live sync complete • Updated ${dateText}`;
+        return;
+      }
+
+      els.statusDot.className = "status-dot cache";
+      els.statusText.textContent = `Loaded from cache • Updated ${dateText}`;
+    }
+
+    function showError(message) {
+      if (!message) {
+        els.errorBox.classList.remove("show");
+        els.errorBox.textContent = "";
+        return;
+      }
+
+      els.errorBox.classList.add("show");
+      els.errorBox.textContent = message;
+    }
+
+    function normalizeEvent(raw) {
+      return {
+        title: String(raw.title || "Untitled Event").trim(),
+        start_date: raw.start_date || null,
+        end_date: raw.end_date || null,
+        venue: String(raw.venue || "-").trim(),
+        city: String(raw.city || "").trim(),
+        event_url: raw.event_url || null,
+        visitor_entry_type: raw.visitor_entry_type || "unknown",
+        visitor_ticket_price: raw.visitor_ticket_price || null,
+        conference_ticket: raw.conference_ticket || null,
+        registration_hint: raw.registration_hint || null,
+        exhibitors_list_url: raw.exhibitors_list_url || null,
+        exhibitor_count: raw.exhibitor_count || null,
+        sectors: Array.isArray(raw.sectors) ? raw.sectors.filter(Boolean) : [],
+        logistics_relevance: Math.max(0, Math.min(5, Number(raw.logistics_relevance) || 0)),
+        approach_suggestion: String(raw.approach_suggestion || "No suggestion available.")
+      };
+    }
+
+    function normalizePanelItem(raw) {
+      return {
+        title: String(raw.title || "Untitled").trim(),
+        date: raw.date || null,
+        city: String(raw.city || "").trim(),
+        relevance: Math.max(0, Math.min(5, Number(raw.relevance) || 0)),
+        url: raw.url || null
+      };
+    }
+
+    function sortByDate(items, key) {
+      return [...items].sort((a, b) => {
+        const da = parseDate(a[key])?.valueOf() ?? Number.POSITIVE_INFINITY;
+        const db = parseDate(b[key])?.valueOf() ?? Number.POSITIVE_INFINITY;
+        return da - db;
+      });
+    }
+
+    function populateVenueFilter() {
+      const current = state.filters.venue;
+      const venues = Array.from(new Set(state.events.map((e) => e.venue).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      els.venueFilter.innerHTML = '<option value="all">All venues</option>';
+
+      venues.forEach((venue) => {
+        const option = document.createElement("option");
+        option.value = venue;
+        option.textContent = venue;
+        if (venue === current) option.selected = true;
+        els.venueFilter.appendChild(option);
+      });
+    }
+
+    function getFilteredEvents() {
+      const q = state.filters.search.trim().toLowerCase();
+      const venue = state.filters.venue;
+      const minScore = state.filters.minScore;
+      const dateWindow = state.filters.dateWindow;
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+
+      return sortByDate(
+        state.events.filter((event) => {
+          if (venue !== "all" && event.venue !== venue) return false;
+          if (event.logistics_relevance < minScore) return false;
+
+          if (q) {
+            const hay = `${event.title} ${event.venue} ${event.city} ${event.sectors.join(" ")}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+
+          if (dateWindow !== "all") {
+            const d = parseDate(event.start_date);
+            if (!d) return false;
+            const cutoff = new Date(now);
+            cutoff.setDate(cutoff.getDate() + Number(dateWindow));
+            if (d < now || d > cutoff) return false;
+          }
+
+          return true;
+        }),
+        "start_date"
+      );
+    }
+
+    function renderStats(filtered) {
+      const total = filtered.length;
+      const average = total
+        ? (filtered.reduce((sum, item) => sum + item.logistics_relevance, 0) / total).toFixed(1)
+        : "0.0";
+      const highPriority = filtered.filter((event) => event.logistics_relevance >= 4).length;
+      const now = new Date();
+      const thisMonth = filtered.filter((event) => {
+        const d = parseDate(event.start_date);
+        return d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      }).length;
+
+      const cards = [
+        { label: "Visible Events", value: String(total) },
+        { label: "Avg Logistics Score", value: `${average} / 5` },
+        { label: "Upcoming This Month", value: String(thisMonth) },
+        { label: "High Priority (4-5★)", value: String(highPriority) }
+      ];
+
+      els.stats.innerHTML = cards
+        .map((card) => `
+          <article class="stat-card">
+            <p class="stat-label">${escapeHtml(card.label)}</p>
+            <p class="stat-value">${escapeHtml(card.value)}</p>
+          </article>
+        `)
+        .join("");
+    }
+
+    function renderTable(filtered) {
+      els.eventsBody.innerHTML = "";
+
+      if (!filtered.length) {
+        els.emptyState.hidden = false;
+        return;
+      }
+
+      els.emptyState.hidden = true;
+
+      filtered.forEach((event) => {
+        const tr = document.createElement("tr");
+
+        const titleCell = document.createElement("td");
+        titleCell.className = "title-cell";
+
+        const titleHtml = event.event_url
+          ? `<a href="${escapeHtml(event.event_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(event.title)}</a>`
+          : escapeHtml(event.title);
+
+        const chips = event.sectors.slice(0, 4).map((x) => `<span class="chip">${escapeHtml(x)}</span>`).join(" ");
+
+        titleCell.innerHTML = `
+          <div>${titleHtml}</div>
+          <div class="meta">${chips || '<span class="chip">no sectors</span>'}</div>
+        `;
+
+        const dateCell = document.createElement("td");
+        dateCell.innerHTML = `
+          <div>${formatDate(event.start_date)}</div>
+          <div class="muted">to ${formatDate(event.end_date || event.start_date)}</div>
+        `;
+
+        const venueCell = document.createElement("td");
+        venueCell.innerHTML = `
+          <div>${escapeHtml(event.venue || "-")}</div>
+          <div class="muted">${escapeHtml(event.city || "-")}</div>
+        `;
+
+        const entryCell = document.createElement("td");
+        entryCell.innerHTML = `<span class="badge ${entryClass(event.visitor_entry_type)}">${escapeHtml(event.visitor_entry_type)}</span>`;
+
+        const ticketCell = document.createElement("td");
+        ticketCell.innerHTML = `
+          <div>${escapeHtml(event.visitor_ticket_price || "N/A")}</div>
+          ${event.conference_ticket ? `<div class="chip" style="margin-top:6px;">Conference</div><div class="muted">${escapeHtml(event.conference_ticket)}</div>` : ""}
+        `;
+
+        const exhibitorsCell = document.createElement("td");
+        exhibitorsCell.innerHTML = event.exhibitors_list_url
+          ? `<a class="link" href="${escapeHtml(event.exhibitors_list_url)}" target="_blank" rel="noopener noreferrer">View list</a><div class="muted">${escapeHtml(event.exhibitor_count || "count not listed")}</div>`
+          : '<span class="muted">N/A</span>';
+
+        const scoreCell = document.createElement("td");
+        scoreCell.className = "score";
+        scoreCell.innerHTML = `${stars(event.logistics_relevance)} <span class="num">(${event.logistics_relevance})</span>`;
+
+        const approachCell = document.createElement("td");
+        const btn = document.createElement("button");
+        btn.className = "small-btn";
+        btn.type = "button";
+        btn.textContent = "View suggestion";
+        btn.addEventListener("click", () => openSuggestion(event.title, event.approach_suggestion, event.registration_hint));
+        approachCell.appendChild(btn);
+
+        tr.append(titleCell, dateCell, venueCell, entryCell, ticketCell, exhibitorsCell, scoreCell, approachCell);
+        els.eventsBody.appendChild(tr);
+      });
+    }
+
+    function renderPanel(target, items) {
+      target.innerHTML = "";
+      if (!items.length) {
+        target.innerHTML = '<p class="muted">No data available.</p>';
+        return;
+      }
+
+      sortByDate(items, "date").forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "panel-item";
+
+        const titlePart = item.url
+          ? `<a class="link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>`
+          : `<span>${escapeHtml(item.title)}</span>`;
+
+        card.innerHTML = `
+          <div>${titlePart}</div>
+          <div class="muted">${formatDate(item.date)} • ${escapeHtml(item.city || "-")}</div>
+          <div class="score">${stars(item.relevance)} <span class="num">(${item.relevance})</span></div>
+        `;
+
+        target.appendChild(card);
+      });
+    }
+
+    function renderAll() {
+      populateVenueFilter();
+      const filtered = getFilteredEvents();
+      renderStats(filtered);
+      renderTable(filtered);
+      renderPanel(els.conferencesPanel, state.conferences);
+      renderPanel(els.beneluxPanel, state.benelux);
+      els.scoreCaption.textContent = `${state.filters.minScore}★ and above`;
+    }
+
+    async function fetchData(forceRefresh) {
+      setLoading(true);
+      showError("");
+      setStatus(state.source, state.updatedAt, false);
+
+      try {
+        const url = forceRefresh ? "/api/dashboard-data?refresh=1" : "/api/dashboard-data";
+        const response = await fetch(url, { headers: { "Accept": "application/json" } });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const payload = await response.json();
+        if (!payload.ok) {
+          throw new Error(payload.message || "Scraper failure");
+        }
+
+        state.events = Array.isArray(payload.events) ? payload.events.map(normalizeEvent) : [];
+        state.conferences = Array.isArray(payload.conferences) ? payload.conferences.map(normalizePanelItem) : [];
+        state.benelux = Array.isArray(payload.benelux) ? payload.benelux.map(normalizePanelItem) : [];
+        state.source = payload.source || "live";
+        state.updatedAt = payload.updated_at || new Date().toISOString();
+
+        renderAll();
+        setStatus(state.source, state.updatedAt, false);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error";
+        showError(`Refresh failed: ${message}. Δοκίμασε ξανά ή έλεγξε το server logs.`);
+        setStatus(state.source, state.updatedAt, true);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function openSuggestion(title, suggestion, registrationHint) {
+      els.suggestionTitle.textContent = title;
+      const reg = registrationHint ? `\n\nRegistration hint: ${registrationHint}` : "";
+      els.suggestionText.textContent = `${suggestion || "No suggestion available."}${reg}`;
+      els.suggestionModal.classList.add("open");
+      els.suggestionModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeSuggestion() {
+      els.suggestionModal.classList.remove("open");
+      els.suggestionModal.setAttribute("aria-hidden", "true");
+    }
+
+    function bindEvents() {
+      els.refreshBtn.addEventListener("click", () => {
+        fetchData(true);
+      });
+
+      els.searchInput.addEventListener("input", (event) => {
+        state.filters.search = event.target.value || "";
+        renderAll();
+      });
+
+      els.venueFilter.addEventListener("change", (event) => {
+        state.filters.venue = event.target.value || "all";
+        renderAll();
+      });
+
+      els.scoreFilter.addEventListener("input", (event) => {
+        state.filters.minScore = Number(event.target.value) || 0;
+        renderAll();
+      });
+
+      els.dateWindowFilter.addEventListener("change", (event) => {
+        state.filters.dateWindow = event.target.value || "all";
+        renderAll();
+      });
+
+      els.closeSuggestionBtn.addEventListener("click", closeSuggestion);
+
+      els.suggestionModal.addEventListener("click", (event) => {
+        if (event.target === els.suggestionModal) closeSuggestion();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeSuggestion();
+      });
+    }
+
+    bindEvents();
+    fetchData(false);
+  </script>
+</body>
+</html>
